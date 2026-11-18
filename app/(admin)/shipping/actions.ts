@@ -134,6 +134,7 @@ export async function markReturned(orderId: number): Promise<{ success: boolean;
           where: { id: orderId, status: "SHIPPED", paymentMethod: "COD", codCollectedAt: null },
           data: {
             status: "CANCELLED",
+            returnedAt: new Date(),
             note: [order.note, "พัสดุตีกลับ (ลูกค้าไม่รับของ)"].filter(Boolean).join("\n"),
           },
         });
