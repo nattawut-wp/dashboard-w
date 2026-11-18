@@ -2,24 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertTriangle, ArrowRight, Banknote, Truck } from "lucide-react";
+import { ReturnsCard } from "@/components/dashboard/returns-card";
 import { SalesChart, SalesTable } from "@/components/dashboard/sales-chart";
+import { UnitsCard } from "@/components/dashboard/units-card";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth/session";
-import { CHART_DAYS, getDashboardData } from "@/lib/dashboard/data";
+import { CHART_DAYS, currentBangkokYear, getDashboardData } from "@/lib/dashboard/data";
+import { bangkokDateKey } from "@/lib/dashboard/dates";
+import { parseDashboardYear } from "@/lib/dashboard/units";
+import type { SearchParams } from "@/lib/list-params";
 import { formatBaht, formatOrderNumber, formatThaiDateTime } from "@/lib/orders/format";
 
 export const metadata: Metadata = { title: "ภาพรวม" };
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">ภาพรวม</h1>
       {/* ตัวเลขขึ้นกับเวลาตอนเปิดหน้า + ฐานข้อมูล → อยู่ใน Suspense */}
       <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardContent />
+        <DashboardContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -27,9 +32,12 @@ export default function DashboardPage() {
 
 const satangToBaht = (satang: number) => formatBaht(satang / 100);
 
-async function DashboardContent() {
+async function DashboardContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await getCurrentUser();
-  const data = await getDashboardData(new Date());
+  const now = new Date();
+  const currentYear = currentBangkokYear(now);
+  const year = parseDashboardYear((await searchParams).year, currentYear);
+  const data = await getDashboardData(now, year);
   const { today, month } = data.summary;
   const { low, out } = data.stockAlerts;
 
@@ -87,6 +95,14 @@ async function DashboardContent() {
         </CardContent>
       </Card>
 
+      <UnitsCard
+        year={year}
+        currentYear={currentYear}
+        currentMonth={bangkokDateKey(now).slice(0, 7)}
+        monthly={data.units.monthly}
+        top={data.units.top}
+      />
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>ออร์เดอร์ล่าสุด</CardTitle>
@@ -128,6 +144,8 @@ async function DashboardContent() {
           )}
         </CardContent>
       </Card>
+
+      <ReturnsCard summary={data.returns.summary} recent={data.returns.recent} />
     </div>
   );
 }
