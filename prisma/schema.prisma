@@ -52,12 +52,15 @@ model Order {
   trackingNumber  String?
   /// วันเวลาที่ส่งของ (มีค่าเมื่อสถานะเป็น "จัดส่งแล้ว")
   shippedAt       DateTime?        @db.Timestamptz(3)
+  /// วันเวลาที่บันทึกว่าพัสดุตีกลับ (ลูกค้าไม่รับของ COD) — null = ไม่ได้ตีกลับ
+  returnedAt      DateTime?        @db.Timestamptz(3)
   items           OrderItem[]
   createdAt       DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
 
   @@index([orderedAt])
   @@index([status, orderedAt])
+  @@index([returnedAt])
   @@map("orders")
 }
 

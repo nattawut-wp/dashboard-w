@@ -72,7 +72,15 @@ export async function saveOrder(
         await tx.order.create({ data: { ...parsed.data, items: { create: itemRows } } });
       } else {
         await tx.orderItem.deleteMany({ where: { orderId } });
-        await tx.order.update({ where: { id: orderId }, data: { ...parsed.data, items: { create: itemRows } } });
+        await tx.order.update({
+          where: { id: orderId },
+          data: {
+            ...parsed.data,
+            // เปลี่ยนจาก "ยกเลิก" เป็นสถานะอื่น = ไม่ใช่พัสดุตีกลับแล้ว → ไม่นับในส่วนพัสดุตีกลับ
+            ...(parsed.data.status !== "CANCELLED" && { returnedAt: null }),
+            items: { create: itemRows },
+          },
+        });
       }
     }, TRANSACTION_OPTIONS);
   } catch (error) {
