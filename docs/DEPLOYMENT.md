@@ -31,6 +31,7 @@
 - [x] ปุ่มหน้าจัดส่งแยกสีชัดเจน: ได้รับเงินแล้ว = เขียวทึบ, ย้อนกลับเป็นรอส่ง = ส้ม, ตีกลับ = แดง (ปุ่มสูงขึ้นให้กดง่ายบนมือถือ) — ไม่มีตัวแปรหรือ migration ใหม่
 - [x] หน้าผู้ดูแล `/users`: ดูรายชื่อ, เพิ่มผู้ดูแล (ชื่อ อีเมล รหัสผ่าน+ยืนยัน), ลบ (ลบตัวเอง/คนสุดท้ายไม่ได้) — ไม่มีตัวแปรหรือ migration ใหม่ ยังต้องใช้ `npm run create-admin` สร้างคนแรกในแต่ละ environment
 - [x] Dashboard: จำนวนสินค้าที่ขายได้รายเดือน + รวมทั้งปี + สินค้าขายดี 5 อันดับ (เลือกปีด้วย `?year=`) และส่วนพัสดุตีกลับ (เดือนนี้/ปีนี้ + 5 รายการล่าสุด) — migration `add_returned_at` (เพิ่มคอลัมน์ `returnedAt` อย่างเดียว ไม่ลบข้อมูล และเติมค่าให้ออร์เดอร์ที่เคยตีกลับจากหมายเหตุ "พัสดุตีกลับ") ไม่มีตัวแปรใหม่
+- [x] อัปเกรด Next.js 16.4.3 → 16.4.6 (+ `eslint-config-next`) แก้ช่องโหว่ GHSA-mfr8-8qww-v76h / GHSA-vc7v-qv4w-wrv8 — เวอร์ชันเก่าทำให้ `next build` หยุดด้วย SecurityFatalError ไม่มีตัวแปรหรือ migration ใหม่
 - [ ] Deploy บน Vercel (ขั้น 7)
 
 ตัวแปรที่ยังไม่ติ๊กยังไม่ต้องตั้งค่า จะใช้เมื่อทำขั้นนั้นเสร็จ
@@ -132,8 +133,16 @@ Deploy: merge งานเข้า `develop` แล้ว push → Vercel deplo
    - `BETTER_AUTH_URL` = โดเมนจริง เช่น `https://<project>.vercel.app`
    - `BETTER_AUTH_SECRET` ต้อง**ไม่ซ้ำ**กับ staging
 3. Build Command เหมือน staging (Vercel ใช้ค่าเดียวกันทุก environment)
-4. หลัง deploy ครั้งแรก เปิด RLS ให้ `_prisma_migrations` เหมือน staging ข้อ 4
-5. สร้างบัญชีผู้ดูแลจริงแบบเดียวกับ staging ข้อ 5 (ใช้รหัสผ่านยาวและไม่ซ้ำกับที่อื่น) — **ไม่รัน seed**
+4. หลัง deploy ครั้งแรก เปิด RLS ให้ `_prisma_migrations` — วิธีง่ายสุด: Supabase (โปรเจกต์ prod) → SQL Editor → รัน
+   `ALTER TABLE "_prisma_migrations" ENABLE ROW LEVEL SECURITY;` (ขึ้น "Success. No rows returned" = สำเร็จ)
+5. สร้างบัญชีผู้ดูแลคนแรกของ prod จากเครื่องตัวเอง (ใช้รหัสผ่านยาวและไม่ซ้ำกับที่อื่น) — **ไม่รัน seed**
+   - สร้างไฟล์ `.env.prod` ที่โฟลเดอร์โปรเจกต์ (ไฟล์ `.env*` ถูก gitignore ไม่เข้า git) ใส่ `DATABASE_URL`, `DIRECT_URL` ของ prod
+     (ระวัง: ท้าย URL ต้องเป็น `/postgres`) และ `BETTER_AUTH_URL` = โดเมน prod
+   - รันใน PowerShell ของตัวเอง (อย่าแปะรหัสผ่านในแชทหรือที่อื่น):
+     ```powershell
+     $env:DOTENV_CONFIG_PATH=".env.prod"; npm run create-admin -- <email> "<password>" "<ชื่อ>"; Remove-Item Env:DOTENV_CONFIG_PATH
+     ```
+   - login prod ได้แล้ว **ลบ `.env.prod` ทิ้ง** — ผู้ดูแลคนต่อไปเพิ่มที่หน้า `/users` บนเว็บ
 6. เพิ่มสินค้าจริงผ่านหน้าคลังสินค้า (ขั้น 4.2) ก่อนเริ่มรับออร์เดอร์
 
 Deploy (ตาม git flow):
